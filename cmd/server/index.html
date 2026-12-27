@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Online devices</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    #status { color: gray; }
+    ul { columns: 4; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <h1>Online devices: <span id="count">0</span></h1>
+  <p id="status">connecting...</p>
+  <ul id="list"></ul>
+
+  <script>
+    const online = new Set();
+    let pending = false;
+
+    // Redraw at most once per frame, even if many events arrive at once.
+    function render() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        document.getElementById("count").textContent = online.size;
+        document.getElementById("list").replaceChildren(
+          ...[...online].sort().map(id => {
+            const li = document.createElement("li");
+            li.textContent = id;
+            return li;
+          })
+        );
+      });
+    }
+
+    const status = document.getElementById("status");
+    const es = new EventSource("/events");
+    es.onopen = () => status.textContent = "live";
+    es.onerror = () => status.textContent = "reconnecting...";
+
+    es.addEventListener("snapshot", e => {
+      online.clear();
+      JSON.parse(e.data).forEach(id => online.add(id));
+      render();
+    });
+    es.addEventListener("online", e => { online.add(JSON.parse(e.data).id); render(); });
+    es.addEventListener("offline", e => { online.delete(JSON.parse(e.data).id); render(); });
+  </script>
+</body>
+</html>
