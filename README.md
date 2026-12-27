@@ -27,6 +27,25 @@ curl -N localhost:8080/events  # live stream
 Simulator flags: `-n` (number of devices), `-churn` (devices randomly drop
 out and come back), `-interval` (default 2s), `-addr`.
 
+## Real hardware: ESP32
+
+`firmware/esp32-heartbeat` is a PlatformIO project (Arduino framework) for an
+ESP32 DevKit board. It joins Wi-Fi and sends `HB ESP32-XXXXXX` every 2 s, with
+an ID built from the board's MAC address, so every board gets its own ID
+without any setup. The on-board LED blinks on each packet, and Wi-Fi drops
+are retried in the background without blocking the loop. Pressing the BOOT
+button sends `BYE` and stops the heartbeats; pressing it again brings the
+board back online.
+
+```bash
+cd firmware/esp32-heartbeat
+cp include/config.example.h include/config.h   # set Wi-Fi and server IP
+pio run -t upload -t monitor
+```
+
+The real board and thousands of simulated devices show up side by side on the
+same page.
+
 ## Protocol
 
 **Device to service (UDP :9999)**
@@ -99,7 +118,6 @@ go run ./cmd/simulator -n 3000
 
 ## Next steps
 
-- Real hardware: ESP32 boards sending heartbeats over Wi-Fi.
 - Authentication: signed heartbeats or binding an ID to its source address,
   so a device can't announce itself as another one.
 - Hardening: SSE keepalive pings, graceful shutdown, HTTP timeouts, and ports
